@@ -64,7 +64,12 @@ result.EmittedEvents.Select(e => e.Sequence).Should().OnlyHaveUniqueItems();
   the API is hosted via `WebApplicationFactory`.
 - **Coverage:**
   - EF Core repositories and migrations against a real Postgres container.
-  - RabbitMQ adapter: publish/route/enqueue/ack/nack, DLX → `DeadLettered`.
+  - RabbitMQ adapter: publish/route/enqueue/ack/nack, DLX → `DeadLettered`. The
+    `MessageBrokerContractTests` suite runs unchanged against the in-memory model and a real
+    RabbitMQ container, and `RabbitMqEngineParityTests` requires identical engine timelines on
+    both ([ADR-019](../adr/ADR-019-rabbitmq-adapter-observed-routing.md)). Broker containers are
+    shared per run through the `rabbitmq` xUnit collection, and a running Docker engine is
+    required.
   - Kafka adapter: produce/consume across partitions, offsets, consumer groups.
   - Redis adapter: cache hit/miss/evict, pub/sub.
 - Containers are disposed per fixture; tests are isolated and can run in parallel across

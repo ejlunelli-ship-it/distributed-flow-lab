@@ -32,6 +32,7 @@ and every document ends with a **Related documents** section.
 | [ADR-016](./ADR-016-canvas-connection-rules.md) | Curated node-type connection rules and a store-owned canvas | Accepted | 2026-07-13 |
 | [ADR-017](./ADR-017-messaging-port-and-simulation-behaviors.md) | Messaging port, in-memory AMQP model, and per-run simulation behaviors | Accepted | 2026-12-18 |
 | [ADR-018](./ADR-018-platform-sre-simulation.md) | Simulated Kubernetes control plane and an SRE learning track | Accepted | 2026-12-19 |
+| [ADR-019](./ADR-019-rabbitmq-adapter-observed-routing.md) | Real RabbitMQ adapter — observed routing, verified against the model | Accepted | 2026-12-19 |
 
 ## ADR process
 

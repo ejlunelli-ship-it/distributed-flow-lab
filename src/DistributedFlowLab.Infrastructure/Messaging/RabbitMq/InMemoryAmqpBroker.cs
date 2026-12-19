@@ -7,11 +7,9 @@ namespace DistributedFlowLab.Infrastructure.Messaging.RabbitMq;
 /// <summary>
 /// A deterministic, in-process model of a RabbitMQ broker behind
 /// <see cref="IMessageBroker"/> (ADR-003 "in-memory deterministic mode", ADR-017).
-/// It reproduces the AMQP rules the MVP curriculum depends on: exchange-type
-/// routing (<see cref="AmqpRouting"/>), exchange-to-exchange bindings, the default
-/// exchange, at-most-one copy per queue, FIFO queues, per-channel delivery tags,
-/// and the unacked set. Routing is breadth-first in binding declaration order, so
-/// identical inputs always produce identical outcomes.
+/// Routing comes from the shared <see cref="AmqpTopologyRouter"/>; this class adds
+/// FIFO queues, per-channel delivery tags, and the unacked set. Identical inputs
+/// always produce identical outcomes.
 /// <para>
 /// State is isolated per simulation. A simulation's calls come sequentially from
 /// its own tick loop (see the port contract), so per-simulation state needs no locking.
@@ -57,86 +55,21 @@ public sealed class InMemoryAmqpBroker : IMessageBroker
     /// <summary>One simulation's isolated broker state (akin to a RabbitMQ vhost).</summary>
     private sealed class VirtualHost
     {
-        private readonly Dictionary<string, ExchangeType> _exchanges;
+        private readonly AmqpTopologyRouter _router;
         private readonly Dictionary<string, Queue<Guid>> _queues;
-        private readonly ILookup<string, BindingDeclaration> _bindingsBySource;
         private readonly Dictionary<string, Channel> _channels = new(StringComparer.Ordinal);
 
         public VirtualHost(BrokerTopology topology)
         {
-            _exchanges = topology.Exchanges.ToDictionary(e => e.Id, e => e.Type, StringComparer.Ordinal);
+            _router = new AmqpTopologyRouter(topology);
             _queues = topology.Queues.ToDictionary(q => q.Id, _ => new Queue<Guid>(), StringComparer.Ordinal);
-
-            foreach (var binding in topology.Bindings)
-            {
-                if (!_exchanges.ContainsKey(binding.SourceExchangeId))
-                {
-                    throw new InvalidOperationException($"Binding source '{binding.SourceExchangeId}' is not a declared exchange.");
-                }
-
-                if (!_exchanges.ContainsKey(binding.DestinationId) && !_queues.ContainsKey(binding.DestinationId))
-                {
-                    throw new InvalidOperationException($"Binding destination '{binding.DestinationId}' is not a declared exchange or queue.");
-                }
-            }
-
-            _bindingsBySource = topology.Bindings.ToLookup(b => b.SourceExchangeId, StringComparer.Ordinal);
         }
 
         public PublishResult Publish(string exchangeId, BrokerMessage message)
         {
-            if (exchangeId == BrokerTopology.DefaultExchangeId)
-            {
-                // Default exchange: every queue is bound by its own name. It is not a
-                // scenario node, so it contributes no visible routing hop.
-                return _queues.ContainsKey(message.RoutingKey)
-                    ? new PublishResult([], [Enqueue(message.RoutingKey, message.MessageId)])
-                    : new PublishResult([], []);
-            }
-
-            if (!_exchanges.ContainsKey(exchangeId))
-            {
-                throw new InvalidOperationException($"Exchange '{exchangeId}' is not declared.");
-            }
-
-            var hops = new List<RouteHop>();
-            var enqueued = new List<EnqueuedCopy>();
-            var visitedExchanges = new HashSet<string>(StringComparer.Ordinal) { exchangeId };
-            var reachedQueues = new HashSet<string>(StringComparer.Ordinal);
-            var frontier = new Queue<string>();
-            frontier.Enqueue(exchangeId);
-
-            while (frontier.Count > 0)
-            {
-                var current = frontier.Dequeue();
-                var type = _exchanges[current];
-
-                foreach (var binding in _bindingsBySource[current])
-                {
-                    if (!AmqpRouting.Matches(type, binding, message))
-                    {
-                        continue;
-                    }
-
-                    if (_queues.ContainsKey(binding.DestinationId))
-                    {
-                        // A queue receives at most one copy, however many paths match.
-                        if (reachedQueues.Add(binding.DestinationId))
-                        {
-                            hops.Add(new RouteHop(current, binding.DestinationId, binding.BindingKey));
-                            enqueued.Add(Enqueue(binding.DestinationId, message.MessageId));
-                        }
-                    }
-                    else if (visitedExchanges.Add(binding.DestinationId))
-                    {
-                        // Exchange-to-exchange binding; the visited set also breaks cycles.
-                        hops.Add(new RouteHop(current, binding.DestinationId, binding.BindingKey));
-                        frontier.Enqueue(binding.DestinationId);
-                    }
-                }
-            }
-
-            return new PublishResult(hops, enqueued);
+            var plan = _router.Route(exchangeId, message);
+            var enqueued = plan.QueueIds.Select(queueId => Enqueue(queueId, message.MessageId)).ToList();
+            return new PublishResult(plan.Hops, enqueued);
         }
 
         public BrokerDelivery? Get(string queueId, string consumerId, bool autoAck)

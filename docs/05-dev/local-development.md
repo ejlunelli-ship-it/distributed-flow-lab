@@ -84,7 +84,8 @@ Key settings (names shown as environment-variable form):
 ConnectionStrings__Postgres="Host=localhost;Port=5432;Database=dfl;Username=dfl;Password=dfl"
 ConnectionStrings__Redis="localhost:6379"
 
-# Messaging
+# Messaging — InMemory (default, no broker needed) or RabbitMq (real broker, ADR-019)
+Messaging__Broker="RabbitMq"
 RabbitMq__Host="localhost"
 RabbitMq__Port="5672"
 RabbitMq__Username="guest"

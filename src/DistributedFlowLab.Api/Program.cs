@@ -7,9 +7,9 @@ using DistributedFlowLab.Infrastructure.Realtime;
 var builder = WebApplication.CreateBuilder(args);
 
 // Composition root: Application (MediatR, validators) + Infrastructure
-// (in-memory persistence, sequenced event pipeline, simulation engine).
+// (in-memory persistence, sequenced event pipeline, messaging adapter, engine).
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 // Realtime transport (ADR-002): SimulationHub pushes the authoritative event
 // stream to per-simulationId groups.

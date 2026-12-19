@@ -32,10 +32,10 @@ jobs:
           dotnet test tests/DistributedFlowLab.Domain.Tests -c Release --no-build
           dotnet test tests/DistributedFlowLab.Application.Tests -c Release --no-build
 
-      - name: Integration tests (engine + REST contracts)
+      # Includes the real-broker tests: Testcontainers starts RabbitMQ on the
+      # runner's Docker engine (ADR-019).
+      - name: Integration tests (engine + REST contracts + RabbitMQ via Testcontainers)
         run: dotnet test tests/DistributedFlowLab.Integration.Tests -c Release --no-build
-    # NOTE: broker integration tests (Testcontainers: RabbitMQ/Postgres) join
-    # this job once the adapters land in Sprint 4 (backlog Epic 3/7).
 
   frontend:
     name: Frontend (typecheck, lint, test, build)

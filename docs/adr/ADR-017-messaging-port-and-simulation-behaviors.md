@@ -108,7 +108,9 @@ keep the runner a pure lifecycle and tick driver.
 ### Negative
 - Until the real adapter lands, routing comes from DFL's model rather than an observed broker.
   Mitigation: the model is small, pure, and unit-tested rule by rule, and the real adapter
-  will be checked against the same expectations.
+  will be checked against the same expectations. *Update:* the real adapter landed in
+  [ADR-019](./ADR-019-rabbitmq-adapter-observed-routing.md), verified by a shared contract
+  suite and an engine parity test.
 - Lifecycle commands can still race the tick loop. Behaviors check `Status == Running` before
   each step, so no messaging event follows a terminal transition in practice, but it is not a
   hard guarantee. A per-simulation command/tick lock remains future work.

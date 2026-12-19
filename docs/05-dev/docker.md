@@ -138,6 +138,7 @@ services:
     environment:
       ConnectionStrings__Postgres: "Host=postgres;Port=5432;Database=dfl;Username=dfl;Password=${POSTGRES_PASSWORD}"
       ConnectionStrings__Redis: "redis:6379"
+      Messaging__Broker: "RabbitMq"   # real broker behind IMessageBroker (ADR-019)
       RabbitMq__Host: "rabbitmq"
       Kafka__BootstrapServers: "kafka:9092"
     depends_on:

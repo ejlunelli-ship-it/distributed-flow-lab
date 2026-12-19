@@ -145,10 +145,16 @@ into bound queues, consumed by competing consumers, with optional DLX.
 
 ### Implementation status (Sprint 4)
 
-The engine executes RabbitMQ topologies through the `IMessageBroker` port, currently backed by
-the deterministic in-memory AMQP model; the real broker adapter follows behind the same port
-([ADR-017](../adr/ADR-017-messaging-port-and-simulation-behaviors.md)). Configuration keys the
-engine reads today:
+The engine executes RabbitMQ topologies through the `IMessageBroker` port
+([ADR-017](../adr/ADR-017-messaging-port-and-simulation-behaviors.md)). `Messaging:Broker`
+selects the adapter: the deterministic in-memory AMQP model (default) or a **real RabbitMQ
+broker** (`RabbitMq`, set by Docker Compose). With the real broker, routing is *observed*
+(confirmed publish plus queue-depth reads) and must match the model, or the simulation fails
+rather than animate a route RabbitMQ did not take
+([ADR-019](../adr/ADR-019-rabbitmq-adapter-observed-routing.md)). Each simulation's exchanges and
+queues are namespaced `dfl.{simulationId}.x|q.{nodeId}`, so they can be inspected live in the
+management UI (`:15672`), and they are deleted when the run ends. Configuration keys the engine
+reads today:
 
 | Where | Key | Default | Notes |
 |-------|-----|---------|-------|

@@ -15,14 +15,16 @@ namespace DistributedFlowLab.Integration.Tests;
 
 /// <summary>
 /// One isolated, real engine pipeline — in-memory stores → sequenced emitter →
-/// tick loop + behaviors over the in-memory AMQP broker — driven by an immediate
+/// tick loop + behaviors over a messaging adapter — driven by an immediate
 /// clock so runs are fast and deterministic (testing.md §5). The harness observes
 /// the event store, not the wire.
 /// </summary>
 internal sealed class EngineHarness
 {
-    public EngineHarness()
+    /// <param name="broker">The messaging adapter; the in-memory AMQP model when omitted.</param>
+    public EngineHarness(IMessageBroker? broker = null)
     {
+        Broker = broker ?? new InMemoryAmqpBroker();
         var publisher = new NoopPublisher();
         Emitter = new SequencedEventEmitter(EventStore, publisher, TimeProvider.System);
         Runner = new SimulationRunner(
@@ -42,7 +44,7 @@ internal sealed class EngineHarness
 
     public InMemoryEventStore EventStore { get; } = new();
 
-    public InMemoryAmqpBroker Broker { get; } = new();
+    public IMessageBroker Broker { get; }
 
     public SequencedEventEmitter Emitter { get; }
 

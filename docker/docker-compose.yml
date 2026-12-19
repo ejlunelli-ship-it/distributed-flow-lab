@@ -43,6 +43,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__Postgres: 'Host=postgres;Port=5432;Database=${POSTGRES_DB:-distributedflowlab};Username=${POSTGRES_USER:-dfl};Password=${POSTGRES_PASSWORD:-dfl}'
+      Messaging__Broker: RabbitMq
       RabbitMq__Host: rabbitmq
       RabbitMq__Username: ${RABBITMQ_USER:-dfl}
       RabbitMq__Password: ${RABBITMQ_PASSWORD:-dfl}

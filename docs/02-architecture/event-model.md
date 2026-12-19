@@ -130,6 +130,49 @@ Grouped exactly as in canon §7. For each event: **meaning**, **when emitted**,
 | `PartitionCreated` | A network partition is introduced. | injector → null | `groupA`, `groupB` |
 | `PartitionHealed` | A partition is removed. | injector → null | `afterTicks` |
 
+### 3.7 Platform / Kubernetes *(planned — Platform & SRE track PE-1/PE-3)*
+
+Defined by [ADR-018](../adr/ADR-018-platform-sre-simulation.md). These names are canonical
+now, but enter `EventTypes.cs` / `web/src/domain/events.ts` only when their milestone ships.
+Pods are runtime entities: pod events use the owning `Deployment` as source, the hosting
+`ClusterNode` as target, and carry `podId` in the payload.
+
+| Event | Meaning / when emitted | Source → Target | Payload fields |
+|-------|------------------------|-----------------|----------------|
+| `ReplicaSetScaled` | Desired replica count of a revision changed. | deployment → null | `revision`, `fromReplicas`, `toReplicas` |
+| `PodScheduled` | Scheduler bound a pod to a worker node. | deployment → clusterNode | `podId`, `revision`, `cpuRequest` |
+| `PodUnschedulable` | No eligible node has capacity; pod stays Pending. | deployment → null | `podId`, `reason` |
+| `PodStarted` | Container started (running, not yet ready). | deployment → clusterNode | `podId` |
+| `PodReady` | Readiness passing; pod joins Service endpoints. | deployment → clusterNode | `podId` |
+| `PodNotReady` | Readiness failing; pod removed from endpoints. | deployment → clusterNode | `podId`, `reason` |
+| `ProbeFailed` | A liveness or readiness probe failed. | deployment → clusterNode | `podId`, `probe`, `consecutiveFailures` |
+| `PodRestarted` | Kubelet restarted the container (CrashLoopBackOff). | deployment → clusterNode | `podId`, `restartCount`, `backoffMs` |
+| `PodTerminated` | Pod removed. | deployment → clusterNode | `podId`, `reason` (`ScaledDown`, `RolloutReplaced`, `Deleted`, `NodeLost`) |
+| `ClusterNodeNotReady` | A worker node became unavailable. | clusterNode → null | `reason` |
+| `ClusterNodeReady` | A worker node is available (again). | clusterNode → null | — |
+| `RolloutStarted` | A new revision rollout began. | deployment → null | `revision`, `strategy` |
+| `RolloutProgressed` | A rollout step completed. | deployment → null | `revision`, `updatedReplicas`, `readyReplicas` |
+| `RolloutCompleted` | All replicas run the new revision. | deployment → null | `revision` |
+| `RolloutRolledBack` | Rollout aborted; traffic and replicas returned. | deployment → null | `revision`, `toRevision`, `reason` |
+| `TrafficShifted` | Weighted routing changed (blue/green, canary). | ingress → deployment | `revision`, `weightPercent` |
+| `AutoscalerScaled` | The autoscaler changed desired replicas. | autoscaler → deployment | `metric`, `currentValue`, `targetValue`, `fromReplicas`, `toReplicas` |
+
+### 3.8 Reliability / SRE *(planned — Platform & SRE track PE-2/PE-4)*
+
+Per-tick SLI values live in `MetricSnapshot`; only state changes are events. Events tied to an SLO
+use the SLO's `targetNodeId` as source; engine-orchestrated events use `engine`.
+
+| Event | Meaning / when emitted | Source → Target | Payload fields |
+|-------|------------------------|-----------------|----------------|
+| `BurnRateAlertFired` | Both windows exceed the burn-rate threshold. | node → null | `sloId`, `severity`, `burnRate`, `windowTicks` |
+| `BurnRateAlertResolved` | Short window back below the threshold. | node → null | `sloId`, `severity`, `durationTicks` |
+| `ErrorBudgetExhausted` | The SLO's error budget for the window is spent. | node → null | `sloId`, `windowTicks` |
+| `ChaosExperimentStarted` | A declared experiment began injecting faults. | engine → null | `experimentId`, `hypothesis` |
+| `ChaosExperimentCompleted` | Experiment ended; faults healed. | engine → null | `experimentId`, `steadyStateHeld`, `aborted` |
+| `IncidentOpened` | A page alert opened an incident. | engine → null | `incidentId`, `sloId`, `severity` |
+| `IncidentMitigated` | The alert resolved after a learner action. | engine → null | `incidentId`, `action`, `timeToMitigateTicks` |
+| `IncidentResolved` | SLI held healthy through the cool-down. | engine → null | `incidentId`, `durationTicks` |
+
 ## 4. Event flow
 
 ```mermaid

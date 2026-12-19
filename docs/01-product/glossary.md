@@ -158,6 +158,67 @@ enabling end-to-end tracing. In the DFL event envelope, `traceId` supports obser
 (OpenTelemetry) and lets learners follow one request across many nodes. It answers "which
 end-to-end operation does this belong to?" and is broader than `correlationId`.
 
+## Platform engineering & SRE concepts
+
+These terms belong to the post-MVP Platform & SRE track ([ADR-018](../adr/ADR-018-platform-sre-simulation.md)).
+
+### Autoscaler (HPA)
+A control loop that changes a `Deployment`'s replica count to keep a metric (CPU utilization)
+near a target: `desired = ceil(current × currentMetric / targetMetric)`, smoothed by a
+stabilization window. Its decisions emit `AutoscalerScaled`.
+
+### Blue/Green and Canary
+Release strategies. **Blue/green** brings a new revision fully up alongside the old one and
+switches all traffic at once. **Canary** sends a small, growing share of traffic to the new
+revision and aborts if it is less healthy than the stable one. Weight changes emit
+`TrafficShifted`.
+
+### Chaos Experiment
+A controlled test of a **steady-state hypothesis** (an SLI threshold) under injected failure,
+with a bounded blast radius and an abort condition. Emits `ChaosExperimentStarted` /
+`ChaosExperimentCompleted`.
+
+### ClusterNode
+A DFL `NodeType` modelling a Kubernetes worker node with allocatable CPU and memory. Named to
+avoid clashing with DFL's own `Node` entity.
+
+### Deployment / ReplicaSet / Pod
+A **Deployment** declares a desired number of identical **Pods**; each revision is managed by a
+**ReplicaSet**. Pods are created and destroyed by the engine's controllers at runtime and are
+identified by `podId` in event payloads; learners never draw them.
+
+### Error Budget and Burn Rate
+The **error budget** is the unreliability an SLO allows, `(1 − objective) × valid events`. The
+**burn rate** is how fast it is being spent relative to plan (1 = exactly on budget). Fast burns
+fire `BurnRateAlertFired`.
+
+### Incident
+A period of SLO-threatening degradation, opened by a page alert (`IncidentOpened`) and tracked
+through mitigation (`IncidentMitigated`) to resolution (`IncidentResolved`). It is reviewed in a
+blameless postmortem.
+
+### KubeService
+A DFL `NodeType` modelling a Kubernetes ClusterIP Service that load-balances across a
+Deployment's **Ready** pods. Named to avoid clashing with the compute `Service` node.
+
+### Liveness and Readiness Probes
+Health checks run by the kubelet. A failing **liveness** probe restarts the container
+(`PodRestarted`, with CrashLoopBackOff backoff). A failing **readiness** probe removes the pod
+from Service traffic (`PodNotReady`) without restarting it.
+
+### Reconciliation Loop
+The core Kubernetes pattern: repeatedly observe actual state, compare it with desired state, and
+act to close the gap.
+
+### Rolling Update
+Replaces a Deployment's pods with a new revision in batches bounded by `maxSurge` (extra pods
+allowed) and `maxUnavailable` (Ready pods that may be missing), gated by readiness.
+
+### SLI / SLO
+A **Service Level Indicator** is a measured ratio of good to valid events (e.g. non-5xx responses
+÷ all responses). A **Service Level Objective** is the target for it over a window (e.g. 99.5%
+over 1,000 ticks).
+
 ## DFL domain terms (ubiquitous language)
 
 ### Catalog

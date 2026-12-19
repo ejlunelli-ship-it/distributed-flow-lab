@@ -55,14 +55,19 @@ event `Timeline` for inspection and replay.
    `Simulation` can be scrubbed, replayed, and dissected after the fact.
 5. **Provide a structured learning path.** Ship a `Catalog` of concept-focused `Scenario`s
    that progress from a single producer/consumer to full Saga and CQRS topologies.
-6. **Be production-grade software.** Clean Architecture, SOLID, DDD where appropriate, an
+6. **Teach how platforms keep systems running.** A post-MVP Platform & SRE track simulates the
+   Kubernetes control plane (scheduling, self-healing, probes, rollouts, autoscaling) and SRE
+   practice (SLOs, error budgets, burn-rate alerts, chaos experiments, incident response), all
+   driven by the same deterministic event engine ([ADR-018](../adr/ADR-018-platform-sre-simulation.md)).
+7. **Be production-grade software.** Clean Architecture, SOLID, DDD where appropriate, an
    event-driven core, and full observability (OpenTelemetry, Serilog) — the platform is itself
    an exemplar of the discipline it teaches.
 
 ## Non-Goals
 
 - **Not a production message broker or orchestrator.** DFL simulates and teaches; it is not a
-  runtime for real business workloads.
+  runtime for real business workloads. The Kubernetes track *models* control-plane behavior in
+  the engine; it never provisions or drives a real cluster.
 - **Not a general-purpose infrastructure-as-code / deployment tool.** The canvas composes
   learning `Scenario`s, not deployable clusters.
 - **Not a code sandbox / IDE.** DFL is about system-level behavior and event flow, not

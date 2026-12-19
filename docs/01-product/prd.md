@@ -114,6 +114,24 @@ Requirements are numbered and tagged with the roadmap phase that first delivers 
 - **FR-29 (V2)** — Users can scrub and replay the `Timeline` using persisted events
   (`GET /api/v1/simulations/{id}/events?fromSequence=`), reconstructing state deterministically.
 
+### Platform engineering & SRE (post-MVP track, [ADR-018](../adr/ADR-018-platform-sre-simulation.md))
+- **FR-32 (PE-1)** — Users can compose Kubernetes topologies from `ClusterNode`, `Deployment`,
+  `KubeService` and `Ingress` nodes. The engine simulates scheduling, ReplicaSet reconciliation,
+  liveness/readiness probes, CrashLoopBackOff and node failure, emitting the §3.7 platform events.
+  Pods are runtime entities identified by `podId`, never drawn by the learner.
+- **FR-33 (PE-1)** — Users can take operational actions on a running simulation (scale, roll
+  out, roll back, cordon/drain a node, delete a pod) via `POST /api/v1/simulations/{id}/actions`,
+  applied at the next tick boundary.
+- **FR-34 (PE-2)** — Scenarios can declare SLOs (availability or latency, objective, window). The
+  engine derives SLIs from HTTP events, tracks error budgets, and emits multi-window burn-rate
+  alerts.
+- **FR-35 (PE-3)** — Deployments support `RollingUpdate`, `Recreate`, `BlueGreen` and `Canary`
+  strategies (canary with SLO-based automatic abort), and an `Autoscaler` node scales replicas
+  from CPU utilization with a stabilization window.
+- **FR-36 (PE-4)** — Scenarios can declare chaos experiments (steady-state hypothesis, faults,
+  abort condition), reporting whether the hypothesis held. Page alerts open incidents tracked
+  through mitigation and resolution, with a postmortem view built from the timeline.
+
 ### Collaboration & platform (Future)
 - **FR-30 (V3)** — Multi-user classrooms: instructors assign `Scenario`s and review learner
   timelines.
@@ -181,6 +199,15 @@ Personas are the canonical set (see [Personas](./personas.md)).
   from a single queue to a Circuit Breaker, so that I build understanding incrementally.*
 - **US-10 (Engineering Student):** *As an Engineering Student, I want an assessment that checks I
   can predict what happens when a `Consumer` fails, so that I know I actually learned it.*
+- **US-11 (Platform / SRE Engineer):** *As a Platform / SRE Engineer, I want to delete pods and
+  fail a worker node in a simulated cluster, so that I can see self-healing and find the headroom
+  my Deployment needs.*
+- **US-12 (Platform / SRE Engineer):** *As a Platform / SRE Engineer, I want to ship the same bad
+  revision with rolling, blue/green and canary strategies against one SLO, so that I can compare
+  their blast radius in error budget spent.*
+- **US-13 (Platform / SRE Engineer):** *As a Platform / SRE Engineer, I want to be paged by a
+  burn-rate alert during a chaos experiment and mitigate it, so that I can practise incident
+  response safely and write a postmortem from an exact timeline.*
 
 ## Acceptance Criteria
 
@@ -260,7 +287,9 @@ adds Kafka, Redis cache, retry/DLQ, the metrics dashboard, scenario save/load, a
 **Version 2** adds CQRS, Saga, Circuit Breaker, gRPC, the fault-injection UI, and timeline
 scrubbing/replay. **Version 3** adds Event Sourcing, API Gateway, multi-user classrooms, guided
 lessons/exercises, and assessments. **Future** covers collaboration, a plugin SDK for custom
-nodes, a marketplace, and cloud multi-tenant SaaS. Full objectives, dependencies, and exit
+nodes, a marketplace, and cloud multi-tenant SaaS. In parallel after the MVP, the **Platform &
+SRE track** (PE-1 → PE-4) adds simulated Kubernetes, SLOs/error budgets, release strategies and
+autoscaling, and chaos/incident drills. Full objectives, dependencies, and exit
 criteria are defined in [Roadmap](./roadmap.md); work items are tracked in
 [Backlog](./backlog.md).
 

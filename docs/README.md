@@ -176,6 +176,13 @@ Improvements.
 | [grpc.md](./04-features/grpc.md) | [event-sourcing.md](./04-features/event-sourcing.md) |
 | [cache.md](./04-features/cache.md) | [api-gateway.md](./04-features/api-gateway.md) |
 
+| Platform engineering & SRE *(post-MVP track)* |
+|-----------------------------------------------|
+| [kubernetes.md](./04-features/kubernetes.md) — pods, Deployments, Services, probes, scheduling |
+| [sre-reliability.md](./04-features/sre-reliability.md) — SLIs, SLOs, error budgets, burn-rate alerts |
+| [release-strategies.md](./04-features/release-strategies.md) — rolling, blue/green, canary, autoscaling |
+| [chaos-engineering.md](./04-features/chaos-engineering.md) — chaos experiments, incident response, postmortems |
+
 ### 05 · Development — *how we build and ship*
 
 | Document | Purpose |
@@ -198,6 +205,7 @@ Improvements.
 | [architectural-patterns.md](./06-learning/architectural-patterns.md) | CQRS, Event Sourcing, Saga, Circuit Breaker, Retry, API Gateway, Cache-aside. |
 | [observability.md](./06-learning/observability.md) | Logs/metrics/traces, correlation & trace IDs, RED/USE methods. |
 | [common-mistakes.md](./06-learning/common-mistakes.md) | Common distributed-systems mistakes and how DFL demonstrates them. |
+| [platform-engineering-sre.md](./06-learning/platform-engineering-sre.md) | Control loops: Kubernetes, SLOs/error budgets, releases, chaos & incidents. |
 | [exercises.md](./06-learning/exercises.md) | Graded hands-on exercises performed inside DFL. |
 
 ### ADR · Architecture Decision Records

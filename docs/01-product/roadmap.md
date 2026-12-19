@@ -28,6 +28,12 @@ gantt
 
   section Future
   Collaboration, plugin SDK, marketplace, cloud multi-tenant SaaS :fut, after v3, 180d
+
+  section Platform & SRE track
+  PE-1 Kubernetes core :pe1, after mvp, 90d
+  PE-2 SRE reliability (SLOs, error budgets) :pe2, after pe1 v1, 60d
+  PE-3 Release strategies + autoscaling :pe3, after pe2, 75d
+  PE-4 Chaos experiments + incident drills :pe4, after pe3 v3, 75d
 ```
 
 ```mermaid
@@ -121,10 +127,8 @@ flowchart LR
 
 ## Future
 
-- **Objective:** Scale DFL into a collaborative, extensible ecosystem and a commercial
-  multi-tenant SaaS.
-- **Included features (canonical):** collaboration, plugin SDK for custom nodes, marketplace,
-  cloud multi-tenant SaaS.
+- **Objective:** Scale DFL into a collaborative, extensible ecosystem.
+- **Included features (canonical):** collaboration, plugin SDK for custom nodes.
 - **Dependencies:** V3 classrooms and authz; a stable public contract for `NodeType`/engine
   extension (plugin SDK); tenancy and billing infrastructure.
 - **Exit criteria:**
@@ -133,6 +137,52 @@ flowchart LR
      without forking the platform.
   3. A marketplace enables sharing/distribution of community `Scenario`s and lessons.
   4. Organization-level multi-tenancy (SSO, seats, isolation) is generally available.
+
+## Platform & SRE track (post-MVP)
+
+A parallel track that teaches how platforms keep distributed systems running. It does not change
+the scope or exit criteria of MVP–V3; each milestone is gated on the phase work it depends on.
+Design: [ADR-018](../adr/ADR-018-platform-sre-simulation.md). Work items: Backlog Epic 9.
+
+```mermaid
+flowchart LR
+  MVP --> PE1[PE-1 Kubernetes core]
+  PE1 --> PE2[PE-2 SRE reliability]
+  V1[Version 1 metrics] --> PE2
+  PE2 --> PE3[PE-3 Releases + autoscaling]
+  PE3 --> PE4[PE-4 Chaos + incidents]
+  V2[V2 fault-injection UI] --> PE4
+  V3[V3 guided lessons] --> PE4
+```
+
+### PE-1 — Kubernetes core
+- **Objective:** Make the Kubernetes control plane visible: desired vs observed state,
+  scheduling, self-healing, probes and Services.
+- **Dependencies:** MVP engine (`ISimulationBehavior` seam, ADR-017) and HTTP semantics.
+- **Exit criteria:** `ClusterNode`/`Deployment`/`KubeService`/`Ingress` scenarios emit the
+  §3.7 pod and node events deterministically; deleted pods and failed nodes are reconciled;
+  readiness gates traffic; the rolling update respects `maxSurge`/`maxUnavailable`; learner
+  actions apply via `/actions`. See [Kubernetes](../04-features/kubernetes.md).
+
+### PE-2 — SRE reliability
+- **Objective:** Turn traffic into SLIs, SLOs and error budgets, with burn-rate alerting.
+- **Dependencies:** PE-1; V1 `MetricSnapshot` pipeline.
+- **Exit criteria:** scenario SLOs produce live SLI and budget metrics; multi-window burn-rate
+  alerts fire on fast burns and stay silent on blips. See
+  [SRE reliability](../04-features/sre-reliability.md).
+
+### PE-3 — Release strategies & autoscaling
+- **Objective:** Compare the blast radius of release strategies and the lag of autoscaling.
+- **Dependencies:** PE-2 (canary analysis uses SLIs).
+- **Exit criteria:** blue/green and canary releases with automatic abort; `Autoscaler` scaling
+  with a stabilization window. See [Release strategies](../04-features/release-strategies.md).
+
+### PE-4 — Chaos experiments & incident drills
+- **Objective:** Practise hypothesis-driven chaos and incident response safely.
+- **Dependencies:** PE-3; V2 fault-injection UI; V3 guided lessons.
+- **Exit criteria:** experiments report whether steady state held and heal their faults; page
+  alerts open incidents tracked to resolution, with a timeline-based postmortem view. See
+  [Chaos engineering & incidents](../04-features/chaos-engineering.md).
 
 ## Related documents
 

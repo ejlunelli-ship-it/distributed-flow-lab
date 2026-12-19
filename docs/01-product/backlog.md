@@ -150,6 +150,38 @@ Turn the engine into structured education.
 | Multi-user classrooms & assignment | V3 | P0 | AuthZ; catalog | Instructors assign scenarios and review learner `Timeline`s |
 | Collaboration, plugin SDK, marketplace | Future | P2 | Classrooms; stable extension contract | Co-editing, custom `NodeType` plugins, and scenario marketplace available |
 
+---
+
+## Epic 9 — Platform Engineering & SRE (post-MVP track)
+
+Teach how platforms keep systems running: simulated Kubernetes, SLOs, releases and chaos
+([ADR-018](../adr/ADR-018-platform-sre-simulation.md)). Phase tags are the track milestones
+PE-1 to PE-4 ([Roadmap](./roadmap.md)).
+
+**Features:** Kubernetes control plane; operational actions; SLOs and error budgets; release
+strategies; autoscaling; chaos experiments; incident drills.
+
+| Task | Phase | Priority | Dependencies | Acceptance Criteria |
+|------|-------|----------|--------------|---------------------|
+| Add `ClusterNode`/`Deployment`/`KubeService`/`Ingress` `NodeType`s (backend enum, web mirror, node catalog "Platform" group, ADR-016 connection rules) | PE-1 | P0 | MVP canvas; ADR-018 | Palette shows the Platform group; legal edges per the Kubernetes feature doc; illegal ones rejected inline |
+| `KubernetesControlPlaneBehavior`: scheduler + ReplicaSet controller | PE-1 | P0 | ADR-017 behavior seam | Pods scheduled by requests; deleted pods reconciled; `PodUnschedulable` when nothing fits; deterministic `podId`s |
+| Kubelet model: startup, liveness/readiness probes, CrashLoopBackOff | PE-1 | P0 | Scheduler | `ProbeFailed`/`PodRestarted` with exponential `backoffMs`; readiness drives `PodReady`/`PodNotReady` |
+| Service endpoints + HTTP request path over Ready pods | PE-1 | P0 | Kubelet model; MVP HTTP semantics | No request targets a NotReady `podId`; 503 when there are no endpoints |
+| Rolling update (`maxSurge`/`maxUnavailable`) | PE-1 | P0 | ReplicaSet controller | Pod and Ready bounds respected at every tick; stalled rollout when new pods never become Ready |
+| `ClusterNode` failure and rescheduling | PE-1 | P1 | Scheduler; V2 fault pipeline or `/actions` | `ClusterNodeNotReady` → `PodTerminated (NodeLost)` → rescheduling where capacity allows |
+| `POST /api/v1/simulations/{id}/actions` (scale, rollout, rollback, cordon, drain, deletePod) | PE-1 | P0 | MediatR; ADR-007 tick boundary | Actions validated (RFC 7807), applied at the next tick, and visible through the events they cause |
+| Pod chips + Platform visuals on the canvas | PE-1 | P0 | Sprint 5 animation layer | Pod state rendered only from §3.7 events; reduced-motion supported |
+| Scenario `slos[]` + SLI/error-budget evaluation | PE-2 | P0 | PE-1; V1 metrics | `MetricSnapshot` exposes `sli`, `errorBudgetRemaining`, burn rates per SLO |
+| Multi-window burn-rate alerts | PE-2 | P0 | SLO evaluation | Page on fast burn, ticket on slow burn, silence on blips; `ErrorBudgetExhausted` once per window |
+| Reliability panel (SLI vs objective, budget gauge, alert badges) | PE-2 | P1 | Burn-rate alerts | Panel matches the backend metrics exactly |
+| Blue/green and canary strategies with automatic abort | PE-3 | P0 | PE-2; `Ingress` weights | `TrafficShifted` weights; `RolloutRolledBack (canaryAnalysisFailed)` on a degraded canary |
+| `Autoscaler` (HPA) with stabilization window | PE-3 | P0 | PE-1 | Correct desired-replica maths, clamped; no scale-down inside the window |
+| Client load profiles (step/ramp/spike) | PE-3 | P1 | Autoscaler | Deterministic load shapes for autoscaling lessons |
+| Scenario `chaosExperiments[]` with hypothesis and abort | PE-4 | P0 | PE-3; V2 fault injection | Verdict reported; faults always healed; early abort on condition |
+| Incident lifecycle from page alerts + time-to-detect/mitigate | PE-4 | P0 | PE-2 alerts; `/actions` | One incident per page alert; mitigation attributed to the learner action |
+| Postmortem view built from the incident timeline | PE-4 | P1 | Incident lifecycle; V2 replay | Draft lists the ordered key events between `IncidentOpened` and `IncidentResolved` |
+| Guided incident drills and Platform/SRE catalog scenarios | PE-4 | P1 | V3 guided lessons; V1 catalog | Each drill states objectives and expected observations |
+
 ## Related documents
 
 - [Vision](./vision.md)

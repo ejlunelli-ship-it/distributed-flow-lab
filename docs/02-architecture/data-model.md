@@ -157,6 +157,16 @@ flowchart LR
     end
 ```
 
+#### Planned extension — Platform & SRE track ([ADR-018](../adr/ADR-018-platform-sre-simulation.md))
+
+Added to the enum when PE-1/PE-3 ship, as a new **Platform** palette family:
+`ClusterNode`, `Deployment`, `KubeService`, `Ingress` (PE-1) and `Autoscaler` (PE-3). Pods are
+**not** a `NodeType`: they are runtime entities identified by `podId` in event payloads.
+
+The same track adds optional `Scenario.slos[]` (PE-2) and `Scenario.chaosExperiments[]` (PE-4),
+and extends `MetricSnapshot` with `sli`, `errorBudgetRemaining`, burn rates and
+`readyReplicas`.
+
 ### 3.2 Simulation status
 ```mermaid
 stateDiagram-v2

@@ -5,7 +5,8 @@ feature must answer *"What should the student learn?"* for at least one of these
 Personas keep design decisions honest: they anchor scope (see [PRD](./prd.md)), sequencing (see
 [Roadmap](./roadmap.md)), and the learning `Catalog`. The five personas are, in order of
 increasing depth: **Beginner Developer**, **Backend Engineer**, **Software Architect**,
-**Instructor**, and **Engineering Student**.
+**Instructor**, and **Engineering Student**, plus the **Platform / SRE Engineer** served by the
+post-MVP Platform & SRE track ([ADR-018](../adr/ADR-018-platform-sre-simulation.md)).
 
 ## Persona-to-feature map
 
@@ -16,6 +17,7 @@ flowchart LR
   SA[Software Architect]
   IN[Instructor]
   ES[Engineering Student]
+  PS[Platform / SRE Engineer]
 
   subgraph Features
     CANVAS[Canvas Editor]
@@ -26,6 +28,7 @@ flowchart LR
     PATTERNS[Patterns: Retry/DLQ/Saga/CQRS/Circuit Breaker]
     CATALOG[Catalog + Guided Lessons]
     CLASS[Classrooms + Assessments]
+    PLATFORM[Platform & SRE: Kubernetes/SLOs/Releases/Chaos]
   end
 
   BD --> CANVAS
@@ -51,6 +54,11 @@ flowchart LR
   ES --> SIM
   ES --> CLASS
   ES --> INSPECT
+
+  PS --> PLATFORM
+  PS --> FAULT
+  PS --> METRICS
+  PS --> INSPECT
 ```
 
 ## Beginner Developer
@@ -162,6 +170,29 @@ reinforcement of theory.
   - **Simulation + Animations** make consistency, ordering, and failure tangible.
   - **Assessments** (V3) check predictions (e.g. "what happens when a `Consumer` fails?"),
     closing the learning loop.
+
+## Platform / SRE Engineer
+
+A DevOps, platform or site-reliability engineer (or a backend engineer moving into that role)
+who runs services on Kubernetes and is responsible for keeping them reliable.
+
+- **Goals**
+  - Build a working mental model of Kubernetes control loops: scheduling, self-healing, probes,
+    rollouts, autoscaling.
+  - Define SLOs and alerts that page on real user pain, not noise.
+  - Choose release strategies that limit the blast radius of bad changes.
+  - Practise incident response before a real 3 a.m. page.
+- **Pain Points**
+  - Real clusters are expensive, slow to set up, and unsafe to break on purpose.
+  - Kubernetes is taught as YAML, not as behavior; failures look like magic.
+  - Incidents are rare and stressful, so there is little deliberate practice.
+- **Technical Level:** Intermediate to advanced. Comfortable with containers; varying depth in
+  Kubernetes internals and SRE practice.
+- **How the Platform Helps Them**
+  - **Simulated Kubernetes** shows pods scheduled, killed, restarted and rescheduled as events.
+  - **SLO / error-budget** panels and burn-rate alerts are computed live from simulation traffic.
+  - **Release strategies** and **chaos experiments** let them compare outcomes on the same SLO,
+    then mitigate incidents and review the exact timeline afterwards.
 
 ## Related documents
 

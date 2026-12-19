@@ -31,6 +31,10 @@ The canonical product phases continue:
 - **Version 2** — CQRS, Saga, Circuit Breaker, gRPC, fault-injection UI, timeline scrubbing/replay.
 - **Version 3** — Event Sourcing, API Gateway, multi-user classrooms, guided lessons, assessments.
 - **Future** — collaboration, plugin SDK, marketplace, cloud multi-tenant SaaS.
+- **Platform & SRE track** (parallel, post-MVP) — PE-1 Kubernetes core → PE-2 SRE reliability →
+  PE-3 release strategies & autoscaling → PE-4 chaos & incidents, each gated on its phase
+  dependencies ([ADR-018](../adr/ADR-018-platform-sre-simulation.md), Backlog Epic 9). No
+  Compose changes: Kubernetes is simulated in the engine.
 
 ## Conventions per sprint
 

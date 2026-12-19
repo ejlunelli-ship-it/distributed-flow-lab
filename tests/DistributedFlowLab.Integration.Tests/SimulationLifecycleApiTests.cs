@@ -45,7 +45,10 @@ public sealed class SimulationLifecycleApiTests : IClassFixture<WebApplicationFa
             conceptTag = "RabbitMQ",
             nodes = new object[]
             {
-                new { id = "node-producer-1", type = "Producer", label = "Order API", position = new { x = 40, y = 120 }, config = new { } },
+                // publishRatePerTick = 0 keeps the topology idle: these tests pin the
+                // lifecycle/tick contract, so no messaging events may interleave
+                // (message flow is covered by MessagingApiTests).
+                new { id = "node-producer-1", type = "Producer", label = "Order API", position = new { x = 40, y = 120 }, config = new { publishRatePerTick = 0 } },
                 new { id = "node-queue-1", type = "Queue", label = "orders.q", position = new { x = 480, y = 120 }, config = new { } },
             },
             edges = new object[]

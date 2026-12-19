@@ -143,6 +143,33 @@ into bound queues, consumed by competing consumers, with optional DLX.
 `MessageExpired`, `MessageDropped`, `DeadLettered`, plus lifecycle (`SimulationStarted` …
 `SimulationCompleted`), `NodeActivated`, and `ConsumerRegistered`.
 
+### Implementation status (Sprint 4)
+
+The engine executes RabbitMQ topologies through the `IMessageBroker` port, currently backed by
+the deterministic in-memory AMQP model; the real broker adapter follows behind the same port
+([ADR-017](../adr/ADR-017-messaging-port-and-simulation-behaviors.md)). Configuration keys the
+engine reads today:
+
+| Where | Key | Default | Notes |
+|-------|-----|---------|-------|
+| `Producer` | `publishRatePerTick` | `1` | 0–100 messages per publish edge per tick; `0` = idle. |
+| `Producer` | `routingKey` | `""` | Used for every `Producer → Exchange` edge unless the edge overrides it. |
+| `Producer` | `messageSizeBytes` | `512` | Reported as `sizeBytes` on `MessagePublished`. |
+| `Producer` | `headers` | `{}` | String map matched by `headers` exchanges. |
+| `Producer → Exchange` edge | `routingKey` | producer's | Per-edge override. |
+| `Producer → Queue` edge | — | — | Publishes via the **default exchange** straight to that queue (no `MessageRouted` hop: the default exchange is not a canvas node). |
+| `Exchange` | `exchangeType` | `topic` | `direct`, `topic`, `fanout`, `headers`. |
+| `Exchange → Queue/DLQ/Exchange` edge | `bindingKey` | edge label | Falls back to the edge label (the editor's routing-key/binding field). |
+| `Exchange → …` edge | `arguments` | `{}` | Headers-exchange binding arguments, incl. `x-match` (`all`/`any`). |
+| `Consumer` | `prefetch` | `10` | Max unacked deliveries per subscription; `0` = unlimited; ignored with auto-ack. |
+| `Consumer` | `ackMode` | `manual` | `auto` emits no `AckReceived`: the broker forgets the message on delivery. |
+| `Consumer` | `processingTicks` | `1` | Ticks between `MessageReceived` and `MessageProcessed`. |
+
+Per tick the engine completes processing, then delivers (round-robin across competing
+consumers), then publishes, so a message's hops land on successive ticks. Unroutable messages
+emit `MessageDropped` with `reason: "unroutable"`. Dead-letter paths (`Queue → DeadLetterQueue`,
+nack, TTL, `maxLength`) are not interpreted yet.
+
 ## Failure Scenarios
 
 DFL teaches failure via `Fault Injection` (`POST /api/v1/simulations/{id}/faults`). Each

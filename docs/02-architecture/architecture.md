@@ -122,6 +122,11 @@ flowchart TB
   persistence (PostgreSQL), the SignalR-based event dispatcher, the RabbitMQ/Kafka/Redis
   messaging adapters, and the **Simulation Engine** implementation (the `BackgroundService`
   tick loop).
+- **Engine execution model:** each run loads its `Scenario` and builds one
+  `ISimulationBehavior` per concern (messaging today; HTTP, Kafka, … next). The behaviors are
+  invoked after every `TickAdvanced`. Messaging drives the `IMessageBroker` port and translates
+  the observed routing and delivery outcomes into canonical events
+  ([ADR-017](../adr/ADR-017-messaging-port-and-simulation-behaviors.md)).
 - **Dependencies:** Application (and therefore Domain).
 - **Rationale:** all volatile technology choices are isolated here behind interfaces,
   satisfying the Dependency Inversion Principle and keeping the core swappable.

@@ -51,8 +51,11 @@ src/
   DistributedFlowLab.Infrastructure/ # Adapters. Depends on Application.
     Persistence/                      #   EF Core DbContext, entity configs, repositories, migrations
     Engine/                           #   Simulation engine + BackgroundService runtime loop (tick clock)
+                                      #   + ISimulationBehavior seam (ADR-017)
+      Messaging/                      #   MessageFlowBehavior: scenario → AMQP topology → messaging events
     Messaging/
-      RabbitMq/                       #   AMQP adapter: exchanges, queues, routing keys, DLX
+      RabbitMq/                       #   AMQP adapters behind IMessageBroker: in-memory deterministic
+                                      #   model (AmqpRouting, InMemoryAmqpBroker) + real broker adapter
       Kafka/                          #   Kafka adapter: topics, partitions, offsets, consumer groups
       Redis/                          #   Redis adapter: cache + pub/sub
     Realtime/                         #   SimulationHub + SignalR IEventPublisher/ISimulationStatePublisher

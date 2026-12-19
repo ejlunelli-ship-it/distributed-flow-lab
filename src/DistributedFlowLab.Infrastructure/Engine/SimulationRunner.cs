@@ -17,10 +17,18 @@ namespace DistributedFlowLab.Infrastructure.Engine;
 /// <c>SimulationCompleted</c>. Correctness depends only on tick order — pacing
 /// comes from the injected <see cref="ISimulationClock"/>, which is what makes
 /// runs deterministic in tests (testing.md §5).
+/// <para>
+/// The scenario's topology is executed by <see cref="ISimulationBehavior"/>s
+/// (messaging, …) created once per run: started before the first tick, invoked
+/// after every <c>TickAdvanced</c> (so their events share that tick), and always
+/// stopped when the run ends.
+/// </para>
 /// </summary>
 public sealed partial class SimulationRunner
 {
     private readonly ISimulationRepository _simulations;
+    private readonly IScenarioRepository _scenarios;
+    private readonly IReadOnlyList<ISimulationBehaviorFactory> _behaviorFactories;
     private readonly IEventEmitter _events;
     private readonly ISimulationClock _clock;
     private readonly ISimulationStatePublisher _statePublisher;
@@ -29,6 +37,8 @@ public sealed partial class SimulationRunner
 
     public SimulationRunner(
         ISimulationRepository simulations,
+        IScenarioRepository scenarios,
+        IEnumerable<ISimulationBehaviorFactory> behaviorFactories,
         IEventEmitter events,
         ISimulationClock clock,
         ISimulationStatePublisher statePublisher,
@@ -36,6 +46,8 @@ public sealed partial class SimulationRunner
         ILogger<SimulationRunner> logger)
     {
         _simulations = simulations;
+        _scenarios = scenarios;
+        _behaviorFactories = behaviorFactories.ToList();
         _events = events;
         _clock = clock;
         _statePublisher = statePublisher;
@@ -52,9 +64,22 @@ public sealed partial class SimulationRunner
             return;
         }
 
+        var behaviors = new List<ISimulationBehavior>();
         try
         {
-            await RunLoopAsync(simulation, cancellationToken);
+            var scenario = await _scenarios.GetAsync(simulation.ScenarioId, cancellationToken)
+                ?? throw new NotFoundException("Scenario", simulation.ScenarioId);
+
+            foreach (var factory in _behaviorFactories)
+            {
+                if (factory.Create(simulation, scenario) is { } behavior)
+                {
+                    behaviors.Add(behavior);
+                    await behavior.StartAsync(simulation.CurrentTick, cancellationToken);
+                }
+            }
+
+            await RunLoopAsync(simulation, behaviors, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -73,16 +98,37 @@ public sealed partial class SimulationRunner
                     SimulationStateDto.FromDomain(simulation, now), CancellationToken.None);
             }
         }
+        finally
+        {
+            await StopBehaviorsAsync(simulationId, behaviors);
+        }
     }
 
-    private async Task RunLoopAsync(Simulation simulation, CancellationToken cancellationToken)
+    /// <summary>Stops every started behavior; one failing teardown never skips the others.</summary>
+    private async Task StopBehaviorsAsync(Guid simulationId, IReadOnlyList<ISimulationBehavior> behaviors)
+    {
+        foreach (var behavior in behaviors)
+        {
+            try
+            {
+                await behavior.StopAsync(CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                LogBehaviorStopFailed(ex, simulationId, behavior.GetType().Name);
+            }
+        }
+    }
+
+    private async Task RunLoopAsync(
+        Simulation simulation, IReadOnlyList<ISimulationBehavior> behaviors, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
             switch (simulation.Status)
             {
                 case SimulationStatus.Running:
-                    if (!await TryAdvanceTickAsync(simulation, cancellationToken))
+                    if (!await TryAdvanceTickAsync(simulation, behaviors, cancellationToken))
                     {
                         // A lifecycle command changed the status mid-iteration;
                         // loop around and re-observe at the boundary.
@@ -111,7 +157,8 @@ public sealed partial class SimulationRunner
     }
 
     /// <summary>Advances one tick; returns false if a concurrent transition won the race.</summary>
-    private async Task<bool> TryAdvanceTickAsync(Simulation simulation, CancellationToken cancellationToken)
+    private async Task<bool> TryAdvanceTickAsync(
+        Simulation simulation, IReadOnlyList<ISimulationBehavior> behaviors, CancellationToken cancellationToken)
     {
         int tick;
         try
@@ -132,6 +179,11 @@ public sealed partial class SimulationRunner
             payload: new Dictionary<string, object?> { ["tick"] = tick },
             cancellationToken: cancellationToken);
 
+        foreach (var behavior in behaviors)
+        {
+            await behavior.OnTickAsync(tick, cancellationToken);
+        }
+
         if (tick >= simulation.Options.MaxTicks)
         {
             await CompleteAsync(simulation, tick, cancellationToken);
@@ -145,6 +197,9 @@ public sealed partial class SimulationRunner
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Simulation {SimulationId} failed at tick {Tick}.")]
     private partial void LogRunFailed(Exception exception, Guid simulationId, int tick);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Simulation {SimulationId}: stopping behavior {Behavior} failed.")]
+    private partial void LogBehaviorStopFailed(Exception exception, Guid simulationId, string behavior);
 
     private async Task CompleteAsync(Simulation simulation, int totalTicks, CancellationToken cancellationToken)
     {

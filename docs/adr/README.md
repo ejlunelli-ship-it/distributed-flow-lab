@@ -30,6 +30,7 @@ and every document ends with a **Related documents** section.
 | [ADR-014](./ADR-014-scaffolding-toolchain-reality.md) | Sprint 0 scaffolding — toolchain reality vs. canon | Accepted | 2026-07-10 |
 | [ADR-015](./ADR-015-oss-dependency-pinning.md) | OSS dependency pinning — MediatR 12.x and FluentAssertions 7.x | Accepted | 2026-07-10 |
 | [ADR-016](./ADR-016-canvas-connection-rules.md) | Curated node-type connection rules and a store-owned canvas | Accepted | 2026-07-13 |
+| [ADR-017](./ADR-017-messaging-port-and-simulation-behaviors.md) | Messaging port, in-memory AMQP model, and per-run simulation behaviors | Accepted | 2026-12-18 |
 
 ## ADR process
 

@@ -226,7 +226,7 @@ networks:
 | Service | Ports (host:container) | Volume | Healthcheck |
 |---------|------------------------|--------|-------------|
 | `web` | `5173:80` | — | (served static; gated on `api`) |
-| `api` | `8080:8080` | — | `GET /health` |
+| `api` | `8080:8080` | — | `GET /health` via `curl -fsS` (installed in the runtime image; the aspnet base image ships no curl/wget) |
 | `postgres` | `5432:5432` | `postgres-data` | `pg_isready` |
 | `redis` | `6379:6379` | `redis-data` | `redis-cli ping` |
 | `rabbitmq` | `5672:5672`, `15672:15672` | `rabbitmq-data` | `rabbitmq-diagnostics ping` |
